@@ -461,14 +461,14 @@ function locShoot(i,m){
   const foul=pocketed.some(o=>o[1]==='s'),got=pocketed.filter(o=>o[1]!=='s');
   const back=[],carried=s.pending;let pend=s.pending,pts=0,scored=false,cov=null,repN=0,pen=null,qIn=false,lastq=false;
   const last2=!carried&&before.length===2&&before.some(c=>COVER.includes(c[1]))&&before.some(c=>!COVER.includes(c[1]));
-  const COLM=s.rules==='colors';let oppN=0,qe=false,bad=false,qok=false;
+  const COLM=s.rules==='colors';let oppN=0,qe=false,bad=false,qok=false;const scoredNow=[];
   if(!COLM)for(const[cid,t]of got){
     if(s.debt[team]>0){s.debt[team]--;repN++;back.push([cid,t]);continue}      // أول حبة تسدّد الدين
-    if(last2&&!COVER.includes(t)&&!qIn){back.push([cid,t]);lastq=true;continue}   // آخر شي: الزرقاء أول
+    if(last2&&!COVER.includes(t)){back.push([cid,t]);lastq=true;continue}   // آخر شي: الزرقاء أول
     if(COVER.includes(t)){qIn=true;
       if(pend){s.won[team].push(pend);pts+=VAL[pend[1]];cov='ok'}
       pend=[cid,t];cov=cov!=='ok'?'pend':'ok+pend'}
-    else{s.won[team].push([cid,t]);pts+=VAL[t];scored=true;
+    else{s.won[team].push([cid,t]);pts+=VAL[t];scored=true;scoredNow.push([cid,t]);
       if(pend){s.won[team].push(pend);pts+=VAL[pend[1]];pend=null;cov='ok'}}}
   if(COLM){const r=locColors(s,team,before,got,foul,carried);back.length=0;back.push(...r.back);pts=r.pts;scored=r.scored;cov=r.cov;pen=r.pen;repN=r.rep;lastq=r.lastq;pend=r.pend;oppN=r.opp;qe=r.qe;bad=r.bad;qok=r.qok}
   else{
@@ -480,6 +480,10 @@ function locShoot(i,m){
     if(!done){s.debt[team]++;pen='debt'}
   }else if(pend&&carried&&pend[0]===carried[0]){back.push(pend);pend=null;cov='fail'}
   if(!s.coins.length&&!back.length&&pend){back.push(pend);pend=null;cov='fail'}
+  // الزرقاء آخر شي: لو بتبقى وحدها بدون حبة تغطّيها → آخر حبة دخلت ترجع (نفس السيرفر)
+  const qLeft=s.coins.some(c=>COVER.includes(c[1])),othersLeft=s.coins.some(c=>!COVER.includes(c[1]))||back.some(c=>!COVER.includes(c[1]));
+  if(qLeft&&!othersLeft&&scoredNow.length){const lc=scoredNow[scoredNow.length-1],ix=s.won[team].findIndex(c=>c[0]===lc[0]);
+    if(ix>=0)s.won[team].splice(ix,1);pts-=VAL[lc[1]];back.push(lc);scored=scoredNow.length>1;lastq=true}
   }
   s.pending=pend;if(back.length)locPutBack(s,back);
   s.score[team]+=pts;
