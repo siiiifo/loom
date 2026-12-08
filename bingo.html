@@ -89,7 +89,7 @@ html.co #cstrip{display:none}
 /* قائمة الرسائل (تنفتح بالضغط على الخانة) */
 #cfeed{position:fixed;left:0;right:0;top:0;bottom:calc(var(--kb,0px) + 58px + env(safe-area-inset-bottom,0px));z-index:44;flex-direction:column;background:rgba(0,0,0,.55);padding-top:env(safe-area-inset-top,0px)}
 #cfeed.open{display:flex}
-#cmsgs{margin-top:auto;max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:10px 12px 12px;display:flex;flex-direction:column;gap:14px;direction:ltr}
+#cmsgs{margin-top:auto;max-height:55%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:10px 12px 12px;display:flex;flex-direction:column;gap:14px;direction:ltr}
 #cmsgs:empty::before{content:'ما فيه رسائل للحين.. قل مرحباً 👋';color:#9a9aa3;font-size:14px;text-align:center;direction:rtl;padding:18px 0}
 #ctray{display:none;flex:none;grid-template-columns:repeat(8,1fr);gap:4px;padding:8px 10px 10px;background:rgba(18,18,22,.96);border-top:1px solid rgba(255,255,255,.08)}
 #ctray.show{display:grid}
@@ -234,7 +234,7 @@ var free=document.getElementById('free');P(free,CB[0],CB[1]+GAP,CB[2]-CB[0]+1,CB
 var rowbtn=document.getElementById('rowbtn');P(rowbtn,120,254+10,PW-240,GAP-20);
 var bt=document.getElementById('bt');P(bt,250,1350,616,160);
 /* ===== الأرقام المنادية ===== */
-var called=[],ended=false;
+var called=[],ended=false,won=false,sending=false;
 function calledCount(){var n=Math.floor((nowS()-BEGIN)/IV)+1;return Math.max(0,Math.min(75,n));}
 function isCalled(v){return called.indexOf(v)>=0;}
 function tap(v,b){
@@ -356,15 +356,32 @@ function hasWin(){return LINES.some(function(L){return L.every(function(p){var v
 var fin=document.getElementById('fin');
 function finish(t,s){document.getElementById('fb').textContent=t;document.getElementById('fs').textContent=s||'';fin.classList.add('show');}
 bt.addEventListener('click',function(){
+ if(won){toast('فوزك مسجّل ✅');return;}
  if(ended){toast('انتهت الجولة');return;}
+ if(sending)return;
  hap('medium');
  if(!hasWin()){toast('لوحتك لسا ما اكتملت!');hap('rigid');return;}
- ended=true;
  var m=Object.keys(marked).map(Number).sort(function(a,b){return ((+marked[a])-(+marked[b]))||(a-b);});
+ var K=q.get('k');
+ if(K&&!demo){claim(K,m);return;}
+ ended=true;
  if(demo||!tg||!tg.sendData){finish('BINGO!','فزت! (وضع تجريبي)');return;}
  finish('BINGO!','جاري إرسال فوزك…');
  setTimeout(function(){try{tg.sendData(JSON.stringify({t:'bingo',s:cseed,g:gseed,n:called.length,m:m}));}catch(e){toast('تعذّر الإرسال');ended=false;fin.classList.remove('show');}},450);
 });
+/* إرسال الفوز للبوت مباشرة: اللوحة تبقى مفتوحة (sendData كان يقفلها) */
+function claim(K,m){
+ sending=true;toast('جاري إرسال فوزك…');
+ fetch('https://63zqoihn0s.apps.bot-hosting.cloud/bingo_claim',{method:'POST',body:JSON.stringify({u:q.get('u'),k:K,s:cseed,g:gseed,n:called.length,m:m})})
+ .then(function(r){return r.json();}).then(function(d){
+  sending=false;
+  if(d.r==='ok'){won=true;finish('BINGO!','فزت! اضغط للرجوع للعبة والمحادثة');}
+  else if(d.r==='no')toast('لوحتك لسا ما اكتملت!');
+  else if(d.r==='ended')toast('انتهت الجولة');
+  else toast('تعذّر الإرسال، جرّب مرة ثانية');
+ }).catch(function(){sending=false;toast('تعذّر الإرسال، جرّب مرة ثانية');});
+}
+document.getElementById('fin').addEventListener('click',function(){this.classList.remove('show');});
 /* ===== مشترك MQTT خفيف (WebSocket): البديل الأساسي لـ ntfy لما يرفض الاستضافة (429) ===== */
 function rayMqtt(filters,onMsg,urls){
  urls=urls||[];
@@ -414,7 +431,7 @@ function rayMqtt(filters,onMsg,urls){
 (function(){
  if(!RELAY||demo)return;
  var es=null,pt=null;
- function stop(){if(ended)return;ended=true;try{es&&es.close();}catch(e){}clearInterval(pt);finish('انتهت الجولة','فاز لاعب آخر');}
+ function stop(){if(ended)return;ended=true;try{es&&es.close();}catch(e){}clearInterval(pt);finish('انتهت الجولة',won?'مبروك فوزك 🎉':'اضغط للرجوع للمحادثة');}
  function isEnd(m){return !!m&&/end|win/i.test(m);}
  if(window.EventSource){try{es=new EventSource('https://63zqoihn0s.apps.bot-hosting.cloud/ntfy/'+RELAY+'/sse?since=all');
   es.onmessage=function(ev){try{var d=JSON.parse(ev.data);if(isEnd(d.message))stop();}catch(e){}};}catch(e){}}
@@ -490,7 +507,8 @@ function rayMqtt(filters,onMsg,urls){
   [stk,snd].forEach(function(b){b.addEventListener('pointerdown',function(ev){ev.preventDefault();});});
   stk.addEventListener('click',function(){if(OFF){offToast();return;}openFeed(false);if(!CAN){toast('المحادثة للمشرفين فقط');return;}inp.blur();tray.classList.toggle('show');hap('light');});
   snd.addEventListener('click',function(){doSend(inp.value,true);});
-  feed.addEventListener('click',function(ev){if(ev.target===feed||ev.target===box)closeFeed();});
+  /* أي ضغطة خارج الرسالة نفسها تقفل المحادثة */
+  feed.addEventListener('click',function(ev){if(!ev.target.closest('.mb,.av,.mn,#ctray'))closeFeed();});
   function doSend(t,fromInput){
    if(OFF){offToast();return;}
    if(!CAN){toast('المحادثة للمشرفين فقط');return;}
