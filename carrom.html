@@ -83,6 +83,11 @@ body{background:linear-gradient(180deg,rgb(2,20,50) 0%,rgb(10,31,65) 6%,rgb(0,16
 /* ---------- تثبيت الصفحة: ما تتحرك ولا تنسحب ---------- */
 html,body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none;touch-action:none}
 #chatl{touch-action:pan-y}
+/* ---------- عدّاد المشاهدين (عين + رقم) + وضع المشاهدة ---------- */
+#eye{display:none;align-items:center;gap:.3em;font-weight:800;color:#fff;direction:ltr;white-space:nowrap;pointer-events:none;z-index:5;transform:translate(-50%,-50%);text-shadow:0 0 8px #1e7bff;filter:drop-shadow(0 0 6px #1e7bff)}
+#eye svg{width:1.2em;height:1.2em;flex:none}
+body.watch #cdock,body.watch #cprobe{display:none!important}
+body.watch #sp_slider,body.watch #slide,body.watch #knob{display:none!important}
 </style></head>
 <body>
 <div id="fx"></div>
@@ -94,6 +99,7 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:
  <div id="clk" class="abs"></div><div id="tb" class="abs"><div id="tf"></div></div>
  <button id="help" class="abs" style="background:none;border:0"></button>
  <button id="snd" class="abs" aria-label="sound">🔊</button>
+  <div id="eye" class="abs"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2" fill="#fff"/></svg><b id="ec">0</b></div>
 </div>
 <div id="ov"><div class="card" id="card"></div></div>
 <div id="cprobe"></div>
@@ -155,7 +161,7 @@ const SP={};for(const k in IMG){const i=new Image();i.src=IMG[k];SP[k]=i}
    • الفيزياء الرسمية على السيرفر؛ هنا نعيد نفس المحاكاة للعرض فقط ثم نلتصق بالنتيجة الرسمية.
    • كل لاعب يشوف نفسه تحت: الطاولة تُدار ROT[مقعدي]×90° (نفس مصفوفات السيرفر).
    • إحداثيات العالم (السيرفر) مركزها منتصف رسمة اللوحة؛ الاتجاهات تُرسل للسيرفر بإحداثيات العالم.
-   • رابط الدخول: ?r=الغرفة&u=رقمي&t=التوكن&s=مضيف السيرفر&n=اسمي
+   • رابط الدخول: ?r=الغرفة&u=رقمي&t=التوكن&s=مضيف السيرفر&n=اسمي   (&w=1 = مشاهد: بدون دردشة وبدون تحكم)
    • معاينة التصميم بدون سيرفر: ?demo=1&mode=1v1|2v2&seat=0..3                                     */
 const D=1254,CR=18,SR=36,PR=34,R=160,VM=10,DEC_C=.0036,DEC_S=.0025,DRAG_C=.995,DRAG_S=.997,MS=2.4,REST=1.92,PASSES=3,WALL_E=.85,HW=359,HH=318;
 const PK=[[-331,-301],[331,-301],[-331,301],[331,301]];                        // لازم تطابق carrom_server.py
@@ -164,6 +170,7 @@ const ROT=[[1,0,0,1],[0,-1,1,0],[-1,0,0,-1],[0,1,-1,0]];
 const MY_TEAM_RIGHT=true;       // 2-2: فريقك يظهر باليمين والخصم باليسار (false = العكس)
 const q=new URLSearchParams(location.search);
 const RID=q.get('r')||'',MYUID=q.get('u')||'',TOK=q.get('t')||'',HOST=q.get('s')||location.host,DEMO=q.get('demo')==='1'||!RID;
+const WATCH=q.get('w')==='1';if(WATCH)document.body.classList.add('watch');   // مشاهد: بدون دردشة وبدون تحكم
 const cv=$('cv'),cx=cv.getContext('2d');
 
 // ---------- حالة اللعبة ----------
@@ -204,7 +211,7 @@ let ws=null,tries=0,fatal=false;
 function send(o){try{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}catch(e){}}
 function connect(){
   if(DEMO||fatal)return;
-  const url=`${location.protocol==='https:'?'wss':'ws'}://${HOST}/ws_carrom?r=${encodeURIComponent(RID)}&u=${encodeURIComponent(MYUID)}&t=${encodeURIComponent(TOK)}`;
+  const url=`${location.protocol==='https:'?'wss':'ws'}://${HOST}/ws_carrom?r=${encodeURIComponent(RID)}&u=${encodeURIComponent(MYUID)}&t=${encodeURIComponent(TOK)}${WATCH?'&w=1':''}`;
   try{ws=new WebSocket(url)}catch(e){netMsg='تعذّر الاتصال';ui();return}
   ws.onopen=()=>{tries=0;netMsg='';ui()};
   ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}handle(m)};
@@ -215,12 +222,15 @@ function handle(m){
   if(m.t==='state')onState(m.s);
   else if(m.t==='shot')onShot(m);
   else if(m.t==='aim'){if(ST&&ST.cur!==myIdx){oppL=m.l;oppAim=m.aim}}
-  else if(m.t==='chat')chatRecv(m);
-  else if(m.t==='chatlog'){(m.l||[]).forEach(x=>chatRecv(x,true))}
+  else if(m.t==='watch')setEye(m.n);
+  else if(m.t==='chat'){if(!WATCH)chatRecv(m)}
+  else if(m.t==='chatlog'){if(!WATCH)(m.l||[]).forEach(x=>chatRecv(x,true))}
   else if(m.t==='err'){
     if(m.fatal){fatal=true;showCard(`<h2>🛑</h2><hr><p>${m.m||'انتهت اللعبة'}</p><button class="btn" onclick="closeApp()">إغلاق</button>`);return}
     waiting=false;aimP=null;say(m.m||'رمية غير صالحة',2200);ui()}
 }
+let eyeN=0;
+function setEye(n){if(typeof n!=='number')return;eyeN=n;$('ec').textContent=n>=1000?(n/1000).toFixed(n>=10000?0:1)+'K':String(n);$('eye').style.display='flex'}
 function closeApp(){try{Telegram.WebApp.close();return}catch(e){}try{window.close()}catch(e){}}
 function say(t,ms){msg=t;msgUntil=Date.now()+ms}
 function showCard(html){$('card').innerHTML=html;$('ov').style.display='flex';paused=true}
@@ -228,7 +238,7 @@ function showCard(html){$('card').innerHTML=html;$('ov').style.display='flex';pa
 // ---------- استقبال الحالة ----------
 function onState(s){
   if(anim){if(s.phase==='move'){pend=s;return}anim=null;pend=null}
-  const prev=ST;ST=s;srvOff=s.now-Date.now()/1000;
+  const prev=ST;ST=s;srvOff=s.now-Date.now()/1000;setEye(s.watch);
   if(!built)setup(s);
   coinsView=s.coins;
   const key=s.cur+':'+s.seq+':'+Math.round(s.deadline);
@@ -268,7 +278,7 @@ const CROWN='<svg class="crw" viewBox="0 0 40 30"><path d="M3 27L6 8l8 8 6-12 6 
 function avSvg(){return'<svg viewBox="0 0 40 40"><circle cx="20" cy="15" r="8" fill="#c7d6ee"/><path d="M4 40c2-12 10-15 16-15s14 3 16 15z" fill="#c7d6ee"/></svg>'}
 function avUrl(uid){return `${location.protocol}//${HOST}/carrom_av?r=${encodeURIComponent(RID)}&u=${encodeURIComponent(MYUID)}&t=${encodeURIComponent(TOK)}&p=${uid}`}
 function setup(s){
-  four=s.mode==='2v2';myIdx=s.me;mySeat=s.players[myIdx].seat;myTeam=s.players[myIdx].team;built=true;
+  four=s.mode==='2v2';myIdx=WATCH?-1:s.me;{const ref=s.players[myIdx>=0?myIdx:0];mySeat=ref.seat;myTeam=ref.team}built=true;
   document.querySelectorAll('.chip').forEach(c=>c.remove());chips=[];
   const order=s.players.map((p,i)=>i).sort((a,b)=>((s.players[a].seat-mySeat+4)%4)-((s.players[b].seat-mySeat+4)%4));
   for(const i of order){
@@ -320,6 +330,9 @@ function layout(){
     else{sc2=sideSc;ox=D-16-92*sc2;oy=cyB-92*sc2}
     c.el.style.transform=`translate(${ox*u}px,${oy*u}px) scale(${sc2*u})`}
   const ty=four?ys[5]+4*sh:ys[5]+116*sh+10*sh;P($('clk'),cxB-128*sh,ty-3*sh,28*sh,28*sh);P($('tb'),cxB-89*sh,ty,178*sh,22*sh);
+  const ey=$('eye');
+  if(four){ey.style.fontSize=29*hsc*u+'px';ey.style.left=(D/2)*u+'px';ey.style.top=(ys[1]+100*hsc)*u+'px'}      // 2-2: بين الفريقين بصف الأفتارات
+  else{ey.style.fontSize=34*k*u+'px';ey.style.left=(D/2+118*k)*u+'px';ey.style.top=(ys[0]+56*k)*u+'px'}          // 1-1: بصف الأزرار العلوي جنب زر الصوت
   fx();ui()}
 function fx(){const f=$('fx');if(f.dataset.d==innerWidth+'x'+innerHeight)return;f.dataset.d=innerWidth+'x'+innerHeight;f.innerHTML='';
   [[6,10,38,.5],[14,32,36,.35],[0,58,40,.45],[88,8,-40,.45],[94,34,-38,.4],[96,60,-36,.5],[8,82,38,.4],[90,86,-38,.45]].forEach(([x,y,r,o])=>{const i=document.createElement('i');i.style.cssText=`left:${x}%;top:${y}%;height:${innerHeight*.22}px;transform:rotate(${r}deg);opacity:${o}`;f.appendChild(i)})}
@@ -355,12 +368,12 @@ function tick(){
   if(ST.phase==='aim'&&ST.deadline){const left=Math.max(0,ST.deadline-(Date.now()/1000+srvOff));f=left/ST.turnSecs}
   $('tf').style.width=(f*100)+'%'}
 function showEnd(){
-  over=true;const P=ST.players,win=ST.winner,me=P[myIdx].team===win;
+  over=true;const P=ST.players,win=ST.winner,me=!WATCH&&P[myIdx].team===win;
   const names=P.filter(p=>p.team===win).map(p=>p.name).join(' + ');
   let line;if(ST.reason==='forfeit'&&ST.loser!=null)line=`🚪 انسحب ${nm(ST.loser)} لتخطّي دوره مرتين متتاليتين`;
-  else line=four?(me?'فاز فريقك':'فاز الفريق الآخر'):(me?'أحسنت يا بطل':'فاز '+names);
-  const my=ST.score[myTeam],op=ST.score[1-myTeam];
-  setTimeout(()=>{me?SFX.win():SFX.lose();showCard(`<h2>${me?'🏆 فزت!':'خسرت'}</h2><hr><p>${line}</p><p dir="ltr" style="font-size:26px;font-weight:800">${my} : ${op}</p><button class="btn" onclick="closeApp()">إغلاق</button>`)},anim?1800:300)}
+  else line=WATCH?'🏆 فاز '+names:four?(me?'فاز فريقك':'فاز الفريق الآخر'):(me?'أحسنت يا بطل':'فاز '+names);
+  const ref=WATCH?win:myTeam,my=ST.score[ref],op=ST.score[1-ref];
+  setTimeout(()=>{if(!WATCH)me?SFX.win():SFX.lose();showCard(`<h2>${WATCH?'🏁 انتهت اللعبة':me?'🏆 فزت!':'خسرت'}</h2><hr><p>${line}</p><p dir="ltr" style="font-size:26px;font-weight:800">${my} : ${op}</p><button class="btn" onclick="closeApp()">إغلاق</button>`)},anim?1800:300)}
 
 // ---------- الرسم ----------
 const TC=document.createElement('canvas');TC.width=TC.height=176;
@@ -435,7 +448,7 @@ $('snd').onclick=()=>{SFX.toggle();sndUI()};sndUI();
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.btn'))SFX.tick()});
 
 // ---------- الدردشة (نفس نمط الزومبي) ----------
-function chatH(){const c=Math.min(innerWidth/100,4.4);return Math.ceil(c*13.2+$('cprobe').offsetHeight)}   // مساحة شريط الدردشة أسفل المسرح
+function chatH(){if(WATCH)return 0;const c=Math.min(innerWidth/100,4.4);return Math.ceil(c*13.2+$('cprobe').offsetHeight)}   // مساحة شريط الدردشة أسفل المسرح
 const chatRecv=(()=>{const P=$('chatp'),L=$('chatl'),B=$('cbadge'),CI=$('cin'),seen={};let open=false,unread=0,swallow=false,last=0;
   const EM=['😂','🔥','👏','😍','😎','🎉','❤️','😮','🙏','😡','😭','🤩','👍','💯','🎯','💥'];
   EM.forEach(e=>{const b=document.createElement('button');b.textContent=e;b.onclick=()=>say(e);$('emo2').appendChild(b)});
@@ -559,7 +572,7 @@ function demoState(){
   const me=players.findIndex(p=>p.seat===seat);const coins=[[0,'q',0,0]];let n=1;
   for(let i=0;i<6;i++){const a=i*Math.PI/3+Math.PI/6;coins.push([n++,i%2?'w':'k',38*Math.cos(a),38*Math.sin(a)])}
   for(let i=0;i<12;i++){const a=i*Math.PI/6;coins.push([n++,i%2?'w':'k',75*Math.cos(a),75*Math.sin(a)])}
-  const now=Date.now()/1000;return{now,phase:'aim',mode,me:me<0?0:me,cur:me<0?0:me,players,score:[+(q.get('s0')||0),+(q.get('s1')||0)],goal:RUL==='colors'?9:160,rules:RUL,turnSecs:30,deadline:now+22,coins,l:0,aim:null,msg:null,seq:0,first:true,winner:null,reason:null,loser:null}}
+  const now=Date.now()/1000;return{now,phase:'aim',mode,me:me<0?0:me,cur:me<0?0:me,players,score:[+(q.get('s0')||0),+(q.get('s1')||0)],goal:RUL==='colors'?9:160,rules:RUL,turnSecs:30,deadline:now+22,coins,l:0,aim:null,msg:null,seq:0,first:true,winner:null,reason:null,loser:null,watch:+(q.get('eye')||0)}}
 
 addEventListener('resize',()=>{if(document.activeElement===$('cin'))return;layout()});   // لا نعيد التخطيط وقت ظهور لوحة المفاتيح
 $('cin').addEventListener('blur',()=>setTimeout(layout,150));
@@ -575,6 +588,6 @@ document.addEventListener('contextmenu',e=>{if(e.target.tagName!=='INPUT')e.prev
 addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)},{passive:true});
 try{Telegram.WebApp.ready();Telegram.WebApp.expand()}catch(e){}
 try{Telegram.WebApp.disableVerticalSwipes()}catch(e){}
-if(q.get('tut')==='1'||(!seen&&q.get('notut')!=='1'))tut(0);
+if(q.get('tut')==='1'||(!seen&&q.get('notut')!=='1'&&!WATCH))tut(0);
 
 </script></body></html>
