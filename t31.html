@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>RAY 31</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+:root{--ink:#2f3170;--ink2:#6a6fb5;--pill:#ffffffb0;--pillb:#a9afee;--acc:#7b84d8;--accd:#5a62bd;--cbg:#fffffff0;--cm:#eceeff;--cme:#d9ddff}
+html,body{height:100%;overflow:hidden;user-select:none;-webkit-user-select:none;font:14px system-ui,Tahoma,sans-serif;background:#cfd3f4;overscroll-behavior:none}
+#stage{position:absolute;left:50%;top:0;height:var(--SH,100vh);width:min(100vw,calc(var(--SH,100vh)/1.5));transform:translateX(-50%);container-type:size;overflow:hidden;direction:ltr;color:var(--ink)}
+#bg{position:absolute;inset:0;width:100%;height:100%}
+#board{position:absolute;left:0;width:100%;height:150cqw;top:calc((100cqh - 150cqw)/2)}
+.abs{position:absolute;transform:translate(-50%,-50%)}
+/* أوراق */
+.cf{position:relative;width:100%;aspect-ratio:5/7;border-radius:2cqw;background:#fff;box-shadow:0 .4cqw 1.2cqw #0002,0 0 0 .25cqw #1b1f4f1f inset;container-type:inline-size;direction:ltr;color:#2b2f5c}
+.cf.red{color:#dd3565}
+.cf .ci{position:absolute;left:9%;top:7%;display:flex;flex-direction:column;align-items:center;gap:4cqi;min-width:22cqi;font:800 27cqi/1 system-ui,sans-serif}
+.cf .ci svg{width:19cqi;height:19cqi}
+.cf .big{position:absolute;right:11%;bottom:10%;width:52%}
+.cf .big svg{display:block;width:100%}
+.back{width:100%;aspect-ratio:224/316;border-radius:1.2cqw;background:linear-gradient(160deg,#9aa2ee,#6c74cf);border:.5cqw solid #fff;box-shadow:0 .3cqw .8cqw #0003}
+/* لاعبين */
+.seat{width:19cqw;display:flex;flex-direction:column;align-items:center;gap:.9cqw;z-index:4}
+.av{position:relative;width:13cqw;height:13cqw;border-radius:50%;border:.9cqw solid var(--rc,#6ac7ee);background:#26295f;overflow:hidden;box-shadow:0 .5cqw 1.5cqw #0004;flex:none}
+.av svg,.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.on .av{box-shadow:0 0 3.2cqw .9cqw #ffd84a;animation:pu 1.2s infinite}
+@keyframes pu{50%{box-shadow:0 0 4.8cqw 1.5cqw #ffd84a}}
+.out .av{filter:grayscale(1) brightness(.7)}.out{opacity:.65}
+.nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 3.1cqw/1.3 system-ui,Tahoma;unicode-bidi:plaintext}
+.hp{font:400 2.9cqw/1.2 system-ui;letter-spacing:.2cqw;white-space:nowrap}
+.minis{display:flex;height:6cqw}.minis .back{width:4.4cqw;margin:0 -.5cqw}
+.tmr{width:17cqw;height:1.5cqw;border-radius:2cqw;background:#0002;overflow:hidden;visibility:hidden}
+.tmr i{display:block;height:100%;width:100%;background:var(--acc);border-radius:2cqw}
+.tmr.low i{background:#ff5d5d}.on .tmr,#mine.on .tmr{visibility:visible}
+.kn{position:absolute;top:-2.5cqw;background:#ffd23f;color:#4a3300;border-radius:3cqw;padding:0 1.8cqw;font:800 2.9cqw/1.6 system-ui;z-index:3;white-space:nowrap}
+/* الوسط */
+#pill{left:50%;top:36.3%;width:60cqw;min-height:9cqw;padding:1cqw 4cqw;border:.7cqw solid var(--pillb);background:var(--pill);border-radius:8cqw;text-align:center;font:700 4cqw/1.45 system-ui,Tahoma;direction:rtl;display:flex;align-items:center;justify-content:center;z-index:3}
+.panel{left:50%;border-radius:5cqw;background:#ffffff8c;border:.5cqw solid #a9afee80;box-shadow:0 1cqw 3cqw #3138701a}
+#tpanel{top:49.6%;width:62cqw;padding:1cqw 0 2cqw}
+.cap{text-align:center;font:700 3cqw/1.8 system-ui,Tahoma;color:var(--ink2);direction:rtl}
+#table,#hand{display:flex;justify-content:center;gap:2.4cqw;direction:ltr}
+.slot{width:14.5cqw;border:0;background:none;padding:0;cursor:pointer;transition:translate .15s}
+.can .slot:active{translate:0 -1cqw}
+#table.pick .cf{box-shadow:0 0 0 .7cqw #ffc93c,0 0 2.4cqw .6cqw #ffd84a}
+#mpanel{top:72.4%;width:74cqw;padding:1.6cqw 3cqw 2.2cqw}
+#mpanel:has(#mine.on){border-color:#ffc93c;box-shadow:0 0 3cqw #ffd84a80}
+#mine{display:flex;align-items:center;justify-content:space-between;gap:2.4cqw;direction:rtl;white-space:nowrap;margin-bottom:1.4cqw}
+#mine .av{width:8.6cqw;height:8.6cqw;border-width:.6cqw;animation:none;box-shadow:none}
+#mine .col{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:.8cqw}
+#mine .tmr{width:22cqw}
+#score{background:var(--acc);color:#fff;border-radius:5cqw;padding:.4cqw 3cqw;font:800 3.6cqw/1.6 system-ui,Tahoma}
+#hand{min-height:22.4cqw}
+#hand .slot{width:16cqw}
+#hand .slot.sel{translate:0 -2cqw}#hand .slot.sel .cf{box-shadow:0 0 0 .9cqw var(--acc),0 1cqw 3cqw #0004}
+.pop{animation:pop .45s ease-out}
+@keyframes pop{from{transform:scale(.4) rotate(-12deg);opacity:0}}
+#acts{left:50%;top:89.3%;width:74cqw;display:flex;gap:2cqw;justify-content:center;direction:rtl}
+#acts button{flex:1;padding:1.7cqw 0;border:0;border-radius:6cqw;background:var(--acc);color:#fff;font:800 3.5cqw/1.3 system-ui,Tahoma;box-shadow:0 .8cqw 2cqw #0003}
+#acts button:disabled{background:var(--pill);color:var(--ink2);box-shadow:none;opacity:.7}
+#bk:not(:disabled){background:#e9a100}
+/* أعلى */
+#rnd{left:50%;top:2%;background:#1b1f3dcc;color:#fff;border-radius:3cqw;padding:.6cqw 3.4cqw;font:700 3cqw/1.5 system-ui,Tahoma;direction:rtl;white-space:nowrap}
+#tt{position:absolute;left:50%;top:44%;transform:translateX(-50%);width:max-content;max-width:86%;background:#10142ee6;color:#fff;border-radius:4cqw;padding:2cqw 5cqw;font:600 4cqw/1.5 system-ui,Tahoma;z-index:40;text-align:center;direction:rtl;pointer-events:none}
+#ov{position:absolute;inset:0;z-index:35;background:#080b1ecc;display:flex;align-items:center;justify-content:center;direction:rtl}
+#ov[hidden],#tt[hidden]{display:none}
+#ov .box{width:88%;max-height:92%;overflow:auto;background:#fbf8ff;color:#262a66;border-radius:6cqw;padding:4cqw;text-align:center;box-shadow:0 3cqw 10cqw #0008}
+#ov h1{font:800 5.6cqw/1.4 system-ui,Tahoma;margin-bottom:1cqw}
+#ov .row{display:flex;align-items:center;gap:2cqw;padding:1.4cqw 2cqw;margin-top:1.2cqw;border-radius:3cqw;background:#7b84d81c;font:700 3.6cqw/1.4 system-ui,Tahoma}
+#ov .row.lz{background:#ff5d5d2e}
+#ov .row .who{flex:1;min-width:0;text-align:right}#ov .row .who div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:plaintext}
+#ov .row .cs{display:flex;gap:.8cqw;direction:ltr}#ov .row .cs>div{width:9cqw}#ov .row .cf{border-radius:1.2cqw}
+#ov .row b{width:10cqw;font-size:4.6cqw}
+#ov button{margin-top:4cqw;padding:2.4cqw 10cqw;border-radius:6cqw;border:0;background:var(--acc);color:#fff;font:800 4.4cqw system-ui,Tahoma}
+/* دردشة */
+#cdock{position:absolute;left:3cqw;right:3cqw;bottom:calc(2cqw + env(safe-area-inset-bottom,0px));z-index:30;display:flex;flex-direction:column;gap:2cqw;transform:translateY(var(--KY,0px))}
+#chatp{height:min(64cqw,calc(100cqh - 46cqw));background:var(--cbg);border:.7cqw solid var(--pillb);border-radius:4cqw;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 1.5cqw 5cqw #0004}
+#chatp[hidden]{display:none}
+#chatl{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:2cqw;display:flex;flex-direction:column;gap:1.4cqw;direction:rtl}
+#chatl:empty::before{content:"ما فيه رسائل بعد… ابدأ الدردشة 👋";margin:auto;font:600 3.6cqw system-ui,Tahoma;opacity:.55}
+.cm{background:var(--cm);border-radius:3cqw;padding:1.1cqw 2.8cqw;font:500 3.8cqw/1.55 system-ui,Tahoma;align-self:flex-start;max-width:88%;unicode-bidi:plaintext;word-break:break-word}
+.cm.me{align-self:flex-end;background:var(--cme)}
+.cm b{color:var(--accd);margin:0 1cqw;display:block;font-size:3.3cqw}
+#emo2{display:none;grid-template-columns:repeat(8,1fr);background:var(--cbg);border:.6cqw solid var(--pillb);border-radius:3cqw;padding:1cqw}
+#emo2.show{display:grid}#emo2 button{background:none;border:0;font-size:6.4cqw;height:9cqw;padding:0}
+#cbar{position:relative;display:flex;align-items:center;gap:2cqw;height:10.4cqw;padding:0 1.6cqw;border-radius:6cqw;background:var(--cbg);border:.6cqw solid var(--pillb)}
+#cbar button{flex:none;width:7.6cqw;height:7.6cqw;border-radius:50%;border:0;padding:0;background:none;font-size:5.6cqw;line-height:1}
+#csd{background:var(--acc)!important;color:#fff;font-size:4cqw!important}
+#cin{flex:1;min-width:0;height:100%;background:transparent;border:0;outline:0;color:var(--ink);font:max(16px,4cqw) system-ui,Tahoma;text-align:right;direction:rtl;user-select:text;-webkit-user-select:text}
+#cbadge{position:absolute!important;left:-1cqw;top:-1.8cqw;width:5.2cqw!important;height:5.2cqw!important;background:#e33!important;color:#fff;font:800 3cqw/5.2cqw system-ui!important}#cbadge[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="bg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="g" cx="50%" cy="48%" r="70%"><stop offset="0" stop-color="#f4f4fd"/><stop offset="1" stop-color="#d6daf5"/></radialGradient></defs><rect width="200" height="300" fill="url(#g)"/><path d="M-10-10H110C120 30 70 40 45 62C20 82-10 70-10 70Z" fill="#8f98e6"/><path d="M-10-10H70C75 20 40 30 22 44C8 55-10 48-10 48Z" fill="#7e87dc"/><path d="M210-10H120C110 18 150 30 170 50C190 70 210 62 210 62Z" fill="#8f98e6"/><path d="M-10 118C30 100 40 150 15 175C5 187-10 185-10 185Z" fill="#cfd3f3"/><path d="M210 150C170 140 160 190 190 215C200 224 210 220 210 220Z" fill="#cfd3f3"/><ellipse cx="100" cy="155" rx="94" ry="62" fill="#fff" opacity=".4"/><path d="M-10 250C40 235 70 285 110 300H-10Z" fill="#8f98e6"/><path d="M210 262C160 250 140 292 120 300H210Z" fill="#8f98e6"/></svg>
+  <div id="board">
+    <div id="rnd" class="abs">لعبة الأوراق 31</div>
+    <div id="seats"></div>
+    <div id="pill" class="abs">جاري الاتصال…</div>
+    <div id="tpanel" class="abs panel"><div class="cap">أوراق الطاولة</div><div id="table"></div></div>
+    <div id="mpanel" class="abs panel"><div id="mine"></div><div id="hand"></div></div>
+    <div id="acts" class="abs"><button id="ba" disabled>🔃 تبديل الكل</button><button id="bs" disabled>⏭ تخطي</button><button id="bk" disabled>🔔 خبط</button></div>
+  </div>
+  <div id="tt" hidden></div>
+  <div id="ov" hidden></div>
+  <div id="cdock"><div id="chatp" hidden><div id="chatl"></div></div><div id="emo2"></div><div id="cbar"><button id="est" aria-label="emoji">😊</button><input id="cin" maxlength="100" placeholder="اكتب رسالتك..." autocomplete="off" enterkeyhint="send"><button id="csd" aria-label="send">➤</button><span id="cbadge" hidden></span></div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id),tg=window.Telegram&&Telegram.WebApp;
+try{tg.ready();tg.expand();tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}
+const Q=new URLSearchParams(location.search),R=Q.get('r')||'',U=Q.get('u')||'',T=Q.get('t')||'',S=Q.get('s')||location.host;
+const sec=location.protocol!=='http:',auth=`r=${encodeURIComponent(R)}&u=${U}&t=${T}`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RING=['#6ac7ee','#ff9ab0','#ffc857','#8ddc86','#c79bf2','#ff9f6b'];
+const SIL='<svg viewBox="0 0 40 40"><circle cx="20" cy="15" r="8" fill="#c7d6ee"/><path d="M4 40c2-12 10-15 16-15s14 3 16 15z" fill="#c7d6ee"/></svg>';
+const SU={H:'M50 90C20 68 4 50 4 30C4 6 36 0 50 24C64 0 96 6 96 30C96 50 80 68 50 90Z',D:'M50 3L90 50L50 97L10 50Z',S:'M50 4C68 28 96 42 96 63C96 84 68 88 55 72C56 84 60 90 68 97H32C40 90 44 84 45 72C32 88 4 84 4 63C4 42 32 28 50 4Z',C:'M50 4a21 21 0 0 1 17 33a21 21 0 1 1-13 37c1 11 5 18 12 23H34c7-5 11-12 12-23a21 21 0 1 1-13-37A21 21 0 0 1 50 4Z'};
+const suit=s=>`<svg viewBox="0 0 100 100"><path d="${SU[s]}" fill="currentColor"/></svg>`;
+function card([r,s]){return`<div class="cf${'HD'.includes(s)?' red':''}"><div class="ci">${r}${suit(s)}</div><div class="big">${suit(s)}</div></div>`}
+const fmt=n=>String(n),hearts=n=>n>0?'❤️'.repeat(n):'💀';
+let st=null,ws=null,skew=0,sel=-1,fatal=false,lastSeq=0,lastKeys=[],busy=false,tries=0;
+const P=uid=>st.players.find(p=>p.uid===uid),name=uid=>(P(uid)||{}).name||'';
+const ring=uid=>RING[st.players.findIndex(p=>p.uid===uid)%6];
+const avatar=uid=>`<div class="av" style="--rc:${ring(uid)}">${SIL}<img src="${sec?'https':'http'}://${S}/t31_av?${auth}&p=${uid}" onerror="this.remove()" draggable="false"></div>`;
+function toast(m,ms=2200){const t=$('tt');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,ms)}
+const buzz=k=>{try{tg.HapticFeedback.impactOccurred(k)}catch(e){}};
+const send=o=>{if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true}return false};
+const myTurn=()=>st&&st.phase==='play'&&st.turn===U;
+function act(o){if(!myTurn()||busy)return;busy=send({...o,tok:st.tok});sel=-1;draw();setTimeout(()=>busy=false,1500)}
+const POS={1:[[50,19]],2:[[24,19],[76,19]],3:[[17,24],[50,17],[83,24]],4:[[13,25],[37,15],[63,15],[87,25]],5:[[11,27],[30,17],[50,15],[70,17],[89,27]]};
+function draw(){
+  if(!st)return;
+  const i=st.players.findIndex(p=>p.uid===U),others=st.players.slice(i+1).concat(st.players.slice(0,i)),pos=POS[others.length]||[];
+  const seatsKey=JSON.stringify([st.players,st.turn,st.knocker]);
+  if(draw.k!==seatsKey){draw.k=seatsKey;
+    $('seats').innerHTML=others.map((p,k)=>`<div class="seat abs${p.uid===st.turn?' on':''}${p.lives<=0?' out':''}" data-u="${p.uid}" style="left:${pos[k][0]}%;top:${pos[k][1]}%">${p.uid===st.knocker?'<div class="kn">🔔 خبط</div>':''}${avatar(p.uid)}<div class="nm">${esc(p.name)}</div><div class="hp">${hearts(p.lives)}</div><div class="minis">${p.lives>0?'<div class="back"></div>'.repeat(3):''}</div><div class="tmr"><i></i></div></div>`).join('');
+    const m=P(U);$('mine').innerHTML=`${avatar(U)}<div class="col"><div class="hp">${hearts(m.lives)}</div><div class="tmr"><i></i></div></div><div id="score"></div>`}
+  $('mine').classList.toggle('on',myTurn());
+  $('score').textContent=st.hand.length?'مجموعك: '+fmt(st.score):'خارج اللعبة';
+  $('rnd').textContent=`لعبة الأوراق 31 · الجولة ${st.round}`;
+  const keys=[...st.table,...st.hand].map(c=>c.join(''));
+  const fresh=c=>lastKeys.length&&!lastKeys.includes(c.join(''))?' pop':'';
+  const moved=(c,where,n)=>lastKeys.length&&lastKeys[where*3+n]!==c.join('')?' pop':'';
+  if(draw.c!==keys.join()){
+    $('table').innerHTML=st.table.map((c,n)=>`<button class="slot${moved(c,0,n)}" data-t="${n}">${card(c)}</button>`).join('');
+    $('hand').innerHTML=st.hand.map((c,n)=>`<button class="slot${moved(c,1,n)}" data-h="${n}">${card(c)}</button>`).join('');
+    draw.c=keys.join();lastKeys=keys}
+  const mine=myTurn()&&!busy;
+  document.querySelectorAll('#hand .slot').forEach((b,n)=>b.classList.toggle('sel',mine&&n===sel));
+  $('table').classList.toggle('pick',mine&&sel>=0);$('table').classList.toggle('can',mine);
+  $('ba').disabled=$('bs').disabled=!mine;
+  $('bk').disabled=!(st.canKnock&&!busy);
+  $('pill').textContent=st.phase!=='play'?'كشف الأوراق…':mine?(sel<0?'دورك! اختر ورقة من يدك':'الحين اختر ورقة من الطاولة'):st.turn===U?'…':'دور '+name(st.turn);
+  overlay();
+}
+function overlay(){
+  const o=$('ov');
+  if(st.phase==='play'){o.hidden=true;overlay.k='';return}
+  const k=st.phase+st.round;if(overlay.k===k)return;overlay.k=k;
+  const rows=(st.results||[]).map(r=>`<div class="row${r.lost?' lz':''}"><div class="who"><div>${esc(name(r.uid))}</div><div class="hp">${hearts(r.lives)}</div></div><div class="cs">${r.hand.map(c=>`<div>${card(c)}</div>`).join('')}</div><b>${fmt(r.score)}</b></div>`).join('');
+  o.innerHTML=st.phase==='reveal'?`<div class="box"><h1>انتهت الجولة ${st.round}</h1>${rows}<div style="margin-top:3cqw;font:600 3.4cqw system-ui">الجولة الجاية بعد لحظات…</div></div>`
+    :`<div class="box"><h1>${st.winner===U?'👑 مبروك فزت!':st.winner?'👑 فاز '+esc(name(st.winner)):'🏁 انتهت بدون فائز'}</h1>${rows}<button id="bye">إغلاق</button></div>`;
+  o.hidden=false;$('tt').hidden=true;const b=$('bye');if(b)b.onclick=()=>{try{tg.close()}catch(e){}window.close()};
+}
+function onEvent(e){
+  if(!e||e.seq===lastSeq)return;const first=!lastSeq;lastSeq=e.seq;if(first||st.phase!=='play')return;
+  const who=e.uid===U?'أنت':name(e.uid);
+  if(e.kind==='swap1')toast(`🔄 ${who} بدّل ورقة`);
+  else if(e.kind==='swapall')toast(`🔃 ${who} بدّل كل الأوراق`);
+  else if(e.kind==='skip')toast(`${e.auto?'⏰ انتهى وقت':'⏭ تخطى'} ${who}`+(e.refreshed?' — تغيّرت أوراق الطاولة':''),2600);
+  else if(e.kind==='knock'){toast(`🔔 ${who} خبط! دور أخير للباقين`,3200);buzz('heavy')}
+  else if(e.kind==='out')toast(`🚫 خرج ${who} لانتهاء الوقت مرتين`,3200);
+}
+function onState(s){
+  const wasMine=myTurn();
+  if(st&&st.tok!==s.tok){busy=false;sel=-1}
+  st=s;skew=s.now-Date.now()/1000;draw();onEvent(s.event);
+  if(!wasMine&&myTurn())buzz('medium');
+}
+$('hand').onclick=e=>{const b=e.target.closest('.slot');if(!b||!myTurn())return;sel=sel===+b.dataset.h?-1:+b.dataset.h;draw()};
+$('table').onclick=e=>{const b=e.target.closest('.slot');if(!b||!myTurn())return;if(sel<0)return toast('اختر ورقة من يدك أولاً');act({a:'swap1',own:sel,tab:+b.dataset.t})};
+$('ba').onclick=()=>act({a:'swapall'});
+$('bs').onclick=()=>act({a:'skip'});
+$('bk').onclick=()=>send({a:'knock'});
+setInterval(()=>{if(!st||st.phase!=='play')return;const f=Math.max(0,Math.min(1,(st.deadline-(Date.now()/1000+skew))/st.turnSecs));
+  document.querySelectorAll('.on .tmr,#mine.on .tmr').forEach(t=>{t.firstChild.style.width=f*100+'%';t.classList.toggle('low',f<.25)})},200);
+/* دردشة */
+const chatRecv=(()=>{const Pn=$('chatp'),L=$('chatl'),B=$('cbadge'),CI=$('cin'),seen={};let open=false,unread=0,last=0;
+  const upd=()=>{B.hidden=!unread;B.textContent=unread>9?'9+':unread};
+  function setOpen(v){open=v;Pn.hidden=!v;if(v){unread=0;upd();L.scrollTop=L.scrollHeight}else{$('emo2').classList.remove('show');CI.blur()}}
+  function say(t){t=String(t||'').trim().slice(0,100);if(!t||Date.now()-last<1000)return;if(!send({a:'chat',m:t}))return;last=Date.now();$('emo2').classList.remove('show');CI.value=''}
+  ['😂','🔥','👏','😍','😎','🎉','❤️','😮','🙏','😡','😭','🤩','👍','💯','🎯','💥'].forEach(e=>{const b=document.createElement('button');b.textContent=e;b.onclick=()=>say(e);$('emo2').appendChild(b)});
+  CI.onfocus=CI.onclick=()=>setOpen(true);B.onclick=()=>setOpen(true);
+  $('est').onclick=()=>{setOpen(true);$('emo2').classList.toggle('show')};
+  $('csd').onclick=()=>say(CI.value);CI.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();say(CI.value)}};
+  document.addEventListener('pointerdown',e=>{if(open&&!e.target.closest('#cdock'))setOpen(false)},true);
+  return(m,quiet)=>{if(seen[m.i])return;seen[m.i]=1;const mine=m.u===U,d=document.createElement('div');d.className='cm'+(mine?' me':'');
+    const b=document.createElement('b'),t=document.createElement('span');b.textContent=String(m.n).slice(0,20);t.textContent=m.m;d.append(b,t);L.appendChild(d);
+    if(open)L.scrollTop=L.scrollHeight;else if(!mine&&!quiet){unread++;upd()}}})();
+/* اتصال */
+function conn(){
+  if(!R){$('pill').textContent='افتح اللعبة من زر البوت';return}
+  ws=new WebSocket(`${sec?'wss':'ws'}://${S}/ws_t31?${auth}`);
+  ws.onopen=()=>{tries=0};
+  ws.onmessage=ev=>{const m=JSON.parse(ev.data);
+    if(m.t==='state')onState(m.s);else if(m.t==='chat')chatRecv(m);else if(m.t==='chatlog')m.l.forEach(x=>chatRecv(x,true));
+    else if(m.t==='err'){if(m.fatal){fatal=true;const o=$('ov');o.innerHTML=`<div class="box"><h1>${esc(m.m)}</h1><button onclick="try{Telegram.WebApp.close()}catch(e){}window.close()">إغلاق</button></div>`;o.hidden=false}else toast(m.m)}};
+  ws.onclose=()=>{if(fatal||(st&&st.phase==='over'))return;$('pill').textContent='انقطع الاتصال… نعيد المحاولة';busy=false;setTimeout(conn,Math.min(5000,800+tries++*700))};
+}
+/* رفع الدردشة فوق الكيبورد بدون ما تتصغر الطاولة */
+let full=0;function fit(){const v=window.visualViewport,h=v?v.height:innerHeight,typing=document.activeElement===$('cin');
+  if(!typing||!full){full=Math.max(h,innerHeight);document.documentElement.style.setProperty('--SH',full+'px')}
+  document.documentElement.style.setProperty('--KY',(typing?Math.min(0,h-full):0)+'px');scrollTo(0,0)}
+addEventListener('resize',fit);window.visualViewport&&visualViewport.addEventListener('resize',fit);$('cin').addEventListener('blur',()=>setTimeout(fit,200));
+fit();conn();
+</script>
+</body>
+</html>
