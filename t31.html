@@ -133,7 +133,7 @@ function draw(){
   const i=st.players.findIndex(p=>p.uid===U),others=st.players.slice(i+1).concat(st.players.slice(0,i)),pos=POS[others.length]||[];
   const seatsKey=JSON.stringify([st.players,st.turn,st.knocker]);
   if(draw.k!==seatsKey){draw.k=seatsKey;
-    $('seats').innerHTML=others.map((p,k)=>`<div class="seat abs${p.uid===st.turn?' on':''}${p.lives<=0?' out':''}" data-u="${p.uid}" style="left:${pos[k][0]}%;top:${pos[k][1]}%">${p.uid===st.knocker?'<div class="kn">🔔 خبط</div>':''}${avatar(p.uid)}<div class="nm">${esc(p.name)}</div><div class="hp">${hearts(p.lives)}</div><div class="minis">${p.lives>0?'<div class="back"></div>'.repeat(3):''}</div><div class="tmr"><i></i></div></div>`).join('');
+    $('seats').innerHTML=others.map((p,k)=>`<div class="seat abs${p.uid===st.turn?' on':''}${p.lives<=0?' out':''}" data-u="${p.uid}" style="left:${pos[others.length-1-k][0]}%;top:${pos[others.length-1-k][1]}%">${p.uid===st.knocker?'<div class="kn">🔔 خبط</div>':''}${avatar(p.uid)}<div class="nm">${esc(p.name)}</div><div class="hp">${hearts(p.lives)}</div><div class="minis">${p.lives>0?'<div class="back"></div>'.repeat(3):''}</div><div class="tmr"><i></i></div></div>`).join('');
     const m=P(U);$('mine').innerHTML=`${avatar(U)}<div class="col"><div class="hp">${hearts(m.lives)}</div><div class="tmr"><i></i></div></div><div id="score"></div>`}
   $('mine').classList.toggle('on',myTurn());
   $('score').textContent=st.hand.length?'مجموعك: '+fmt(st.score):'خارج اللعبة';
