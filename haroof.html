@@ -31,7 +31,7 @@ button.b{background:#ffc928;color:#06134d}input{width:80%;text-align:center}#bel
 const $=i=>document.getElementById(i),Q=new URLSearchParams(location.search),tg=window.Telegram&&Telegram.WebApp;
 if(tg){tg.ready();tg.expand()}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),C=['g','o'];
-let ws,s,end=0,key='';
+let ws,s,end=0,banEnd=0,key='';
 const send=o=>ws.readyState===1&&ws.send(JSON.stringify(o));
 let chatKey='';
 function drawChat(){
@@ -43,7 +43,7 @@ function say(){const v=$('msg').value.trim();if(v&&ws.readyState===1){send({a:'c
 $('go').onclick=say;$('msg').onkeydown=e=>{if(e.key==='Enter')say()};
 function draw(){
   if(s.phase==='closed'){$('panel').textContent='انتهت اللعبة';$('board').hidden=true;return}
-  end=Date.now()+s.left*1000;
+  end=Date.now()+s.left*1000;banEnd=Date.now()+(s.ban||0)*1000;
   const setup=s.phase==='setup';
   const O=['الأولى','الثانية','الثالثة','الرابعة','الخامسة'];
   $('round').textContent=s.round?(O[s.round-1]||s.round):'';drawChat();
@@ -69,7 +69,8 @@ $('opt').onclick=()=>(tg?.isVersionAtLeast?.('6.2')?tg.showAlert.bind(tg):alert)
 $('board').onclick=e=>{const b=e.target.closest('.h');if(b)send({a:'pick',i:+b.dataset.i})};
 $('panel').onclick=e=>{const a=e.target.dataset.a;if(!a)return;
   send({a,v:$('v')?.value})};
-setInterval(()=>{if($('t'))$('t').textContent='⏱ '+Math.max(0,Math.ceil((end-Date.now())/1000))},300);
+setInterval(()=>{const bl=$('bell');if(bl){const w=Math.ceil((banEnd-Date.now())/1000);bl.disabled=w>0;bl.style.opacity=w>0?.5:1;bl.textContent=w>0?`🔕 انتظر ${w}`:'🔔 الجرس'}
+  if($('t'))$('t').textContent='⏱ '+Math.max(0,Math.ceil((end-Date.now())/1000))},300);
 function conn(){
   const S=Q.get('s')||location.host;
   ws=new WebSocket(`wss://${S}/ws_hr?r=${Q.get('r')}&u=${Q.get('u')}&t=${Q.get('t')}`);
